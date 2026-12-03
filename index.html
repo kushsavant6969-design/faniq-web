@@ -593,7 +593,7 @@ body.intro{overflow:hidden}
           <h2>Drop your CSV here</h2>
           <p>or click to choose a file</p>
           <small>CSV up to 200 MB</small>
-          <small class="free" id="freeLine">One free analysis of your own file per access code. The sample data is unlimited.</small>
+          <small class="free" id="freeLine">One free analysis of your own file per access code, and you can reopen that file with the same code any time. The sample data is unlimited.</small>
         </div>
         <input type="file" id="file" accept=".csv,text/csv">
       </div>
@@ -1176,10 +1176,19 @@ const Access = {
   key: c => c && [c.name, c.rows.length, c.headers.join("|")].join("::"),
   needed: () => !!ACCESS_API && current && !current.sample && Access.done !== Access.key(current),
   wake() { if (ACCESS_API) try { fetch(ACCESS_API + "/health", { cache: "no-store" }).catch(() => {}); } catch (e) {} },
+  // A fingerprint of the file (never its contents), so a code can reopen the same file later.
+  async fingerprint(c) {
+    try {
+      const text = JSON.stringify([c.headers, c.rows.length, c.rows.slice(0, 50).map(r => c.headers.map(h => r[h])), c.rows.slice(-50).map(r => c.headers.map(h => r[h]))]);
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+    } catch (e) { return ""; }
+  },
   async claim(code) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
     try {
-      const r = await fetch(ACCESS_API + "/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }), signal: ctl.signal });
+      const fp = await Access.fingerprint(current);
+      const r = await fetch(ACCESS_API + "/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, fp }), signal: ctl.signal });
       const j = await r.json().catch(() => ({})); if (j.token) Access.token = j.token; return j.status || (r.ok ? "ok" : "error");
     } catch (e) { return "offline"; } finally { clearTimeout(t); }
   }
