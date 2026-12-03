@@ -462,6 +462,14 @@ details.drv[open] summary::before{content:"\2212"}
 @media (max-width:1060px),(max-height:680px){#landing .side{display:none}}
 #landing .cta{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 20px clamp(22px,5vh,48px);text-align:center;opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease;pointer-events:none}
 #landing .cta.on{opacity:1;transform:none;pointer-events:auto}
+#landing .stage.tight .cta p{display:none}
+@media (max-height:780px){
+  #landing .copy{top:clamp(56px,9vh,90px)}
+  #landing #L_num{font-size:clamp(3.4rem,min(15vw,17vh),10.5rem)}
+  #landing #L_chips{margin-top:10px}
+  #landing .cta{padding-bottom:clamp(14px,3vh,28px)}
+  #landing .cta p{margin-bottom:12px}
+}
 #landing .cta p{margin:0 auto 18px;max-width:46ch;font-size:clamp(.95rem,1.8vw,1.1rem);line-height:1.5;color:var(--muted)}
 #landing .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 #landing .btn{font:inherit;font-weight:700;font-size:1rem;border-radius:999px;padding:14px 26px;text-decoration:none;cursor:pointer;border:1.5px solid var(--ink)}
@@ -2981,10 +2989,20 @@ function buildStand() {
 function setPointSize(k) { mat.uniforms.uSize.value = Math.min(spacing, 1.5) * .4 * k * (H / visH()) * dpr; }
 
 let sphereR = 10, sphereC = new THREE.Vector3(), spin = 0;
+// The ball sits in the gap between the chips and the call to action. It is
+// re-measured every frame of the finale, so a chip row that wraps late or a
+// short window never lets it overlap the text. When the gap is tight, the
+// "results are ready" sentence is dropped to make room.
+let ctaPH = 0;
 function sphereLayout() {
-  const top = (document.getElementById("L_chips") || tagEl).getBoundingClientRect().bottom + 18;
-  const bottom = ctaEl.getBoundingClientRect().top - 44;
-  const rpx = Math.max(40, Math.min((bottom - top) / 2, W * .26, 190));
+  const top = (document.getElementById("L_chips") || tagEl).getBoundingClientRect().bottom + 14;
+  const ctaTop = () => ctaEl.getBoundingClientRect().top - (ctaEl.classList.contains("on") ? 0 : 16) - 14;
+  const p = ctaEl.querySelector("p"), tight = stage.classList.contains("tight");
+  if (!tight && p) ctaPH = p.offsetHeight + parseFloat(getComputedStyle(p).marginBottom || 0);
+  const fullGap = ctaTop() - (tight ? ctaPH : 0) - top;
+  if ((fullGap < 110) !== tight) stage.classList.toggle("tight", fullGap < 110);
+  const bottom = ctaTop();
+  const rpx = Math.max(12, Math.min((bottom - top) / 2, W * .26, 190));
   sphereR = rpx / H * visH();
   sphereC.set(0, wy((top + bottom) / 2 / H), 0);
 }
@@ -3066,6 +3084,7 @@ function sphereTargets(dt) {
 function assignSphereIdx() { let k = 0; for (let i = 0; i < N; i++) if (grp[i] >= 100) sphIdx[i] = k++; }
 
 function reset() {
+  stage.classList.remove("tight");
   const rb = document.getElementById("L_results"); if (rb) rb.classList.remove("auto"); const lc = document.getElementById("L_count"); if (lc) lc.textContent = "";
   timers.forEach(clearTimeout); timers = []; tw = null; phase = "intro"; spin = 0;
   copyEl.classList.remove("on"); ringEl.classList.remove("on"); ctaEl.classList.remove("on");
@@ -3136,7 +3155,7 @@ function frame(now) {
   stage.style.setProperty("--rx", (-ptr.sy * 6 + fy * 4).toFixed(2) + "deg");
 
   if (glOK) {
-    if (phase === "final") sphereTargets(dt);
+    if (phase === "final") { sphereLayout(); sphereTargets(dt); }
     for (let i = 0; i < N; i++) {
       if (now < t0[i]) continue;
       const f = 1 - Math.exp(-dt * kk[i]), j = i * 3;
