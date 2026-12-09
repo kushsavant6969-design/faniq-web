@@ -339,6 +339,8 @@ aside.cols .sub{margin:0 0 12px;font-size:.85rem;color:var(--muted)}
 @media (max-width:960px){.grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}}
 .grid2 > .sec{margin-bottom:0}
 .segviz{position:relative;min-height:360px;padding:0;overflow:hidden}
+.dotviz{min-height:340px}.dotviz .seglabel{transition:opacity .6s}.dotviz .seglabel .dvn{font-style:normal;display:block;white-space:normal;line-height:1.15}
+@media (max-width:640px){.dotviz .seglabel{font-size:.64rem}}
 .segviz canvas{position:absolute;inset:0;width:100%;height:100%}
 .segviz .title{position:absolute;left:18px;top:16px;font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:8px;z-index:2}
 .segviz .title i{width:8px;height:8px;border-radius:50%;background:var(--lime)}
@@ -1752,7 +1754,8 @@ function renderDashboard(R) {
 
   <section class="grid1">
     <div class="panel sec"><h3>Fan attention (FAQI)</h3><p class="sub">How much attention fans are giving the club right now.</p>
-      <div class="vbars">${d.statusOrder.map((st, i) => `<div class="vbar"><span class="c">${fmt(d.statusCounts[i])}</span><span class="b" style="height:${Math.max(2, d.statusCounts[i] / maxStatus * 140)}px;background:${ATT_HEX[st]};animation-delay:${i * .08}s"></span><span class="n">${st}</span></div>`).join("")}</div>
+      <section class="panel segviz dotviz" id="attviz" style="box-shadow:none;margin:6px 0 0"><div class="title"><i></i>Each tower is one attention group; taller means more fans</div><canvas aria-hidden="true"></canvas></section>
+      <div class="vbars" hidden>${d.statusOrder.map((st, i) => `<div class="vbar"><span class="c">${fmt(d.statusCounts[i])}</span><span class="b" style="height:${Math.max(2, d.statusCounts[i] / maxStatus * 140)}px;background:${ATT_HEX[st]};animation-delay:${i * .08}s"></span><span class="n">${st}</span></div>`).join("")}</div>
       <details class="drv"><summary>What drives this score</summary>
         <ul class="drvlist">${d.faqiDrivers.pos.map(p => `<li class="up">${esc(p)}</li>`).join("")}${d.faqiDrivers.neg.map(p => `<li class="dn">${esc(p)}</li>`).join("")}</ul>
         <div class="tbl"><table><thead><tr><th>Component</th><th>Weight</th><th>Avg score</th></tr></thead><tbody>${d.faqiComp.map(([nm, w, v]) => `<tr><td>${nm}</td><td class="num">${r0(w * 100)}%</td><td class="num">${r0(v)}</td></tr>`).join("")}</tbody></table></div>
@@ -1789,6 +1792,7 @@ function renderDashboard(R) {
 `;
   bindTilt();
   startSegViz(R.D, d);
+  attentionViz(d);
 }
 
 /* 3D segment clusters: one orb of fans per segment, sized by headcount */
@@ -1942,6 +1946,7 @@ function renderCampaign(R) {
   <div class="chead"><div><h2>Campaigns &amp; targets</h2><p>A ready-to-run brief for every segment, then the individual fans to contact first.</p></div>
     <button class="btn btn-primary" id="dlAll" type="button">Download all briefs (PDF)</button></div>
   <section class="panel bubble tilt"><h3 style="margin:0 0 4px;font-size:1.05rem">Where the return is</h3><p class="sub" style="margin:0 0 6px;font-size:.85rem;color:var(--muted)">Estimated revenue against ROI for each segment's campaign. Bubble size is the number of fans.</p>${bubble}</section>
+  ${(R.hospitality && R.hospitality.allRows) || (R.upgrade && R.upgrade.allRows) ? `<section class="panel segviz dotviz tilt" id="tgtviz" style="margin-bottom:22px"><div class="title"><i></i>Who's ready to buy: targets rise out of the whole fan base</div><canvas aria-hidden="true"></canvas></section>` : ""}
   <section class="briefs">${live.map(card).join("")}</section>
   ${C.length > live.length ? `<p class="disclaim" style="margin:-6px 0 22px">No fans in ${C.filter(b => !b.count).map(b => b.segment).join(" or ")} in this file, so no brief is generated for ${C.filter(b => !b.count).length === 1 ? "it" : "them"}.</p>` : ""}
   ${R.dashboard ? `<h3 class="tgt-h">Who to contact first</h3>
@@ -1982,7 +1987,7 @@ function renderCampaign(R) {
     const b = custom(), text = `${b.segment} campaign brief\n${fmt(b.count)} fans, est. revenue GBP ${fmt(b.est)}, ROI ${b.roi.toFixed(1)}x, ${b.confidence} confidence\n\nObjective: ${b.objective}\nChannel: ${b.channel}\nMessage angle: ${b.angle}\nOffer: ${b.offer}\nTiming: ${b.timing}\nSuccess metric: ${b.metric}`;
     try { await navigator.clipboard.writeText(text); toast("Brief copied"); } catch (e) { toast("Couldn't copy here. Select the text and copy it manually."); }
   });
-  bindTilt();
+  bindTilt();  stopViz(); targetsViz(R);
 }
 
 
@@ -2069,6 +2074,7 @@ function renderSponsor(R) {
     <div class="tbl"><table><thead><tr><th>Segment</th><th>Fans</th><th>Avg commercial</th><th>Avg engagement</th><th>Avg LTV</th></tr></thead><tbody>
       ${sp.quality.map(q => `<tr><td><span class="pill" style="background:${(SEG_HEX[q.segment] || "#888")}1f;color:${SEG_HEX[q.segment] || "#888"}">${esc(q.segment)}</span></td><td class="num">${fmt(q.fans)}</td><td class="num">${r0(q.comm)}</td><td class="num">${r0(q.eng)}</td><td class="num" style="color:var(--lime);font-weight:800">${gbp(q.ltv)}</td></tr>`).join("")}
     </tbody></table></div></section>
+  <section class="panel segviz dotviz tilt" id="spviz" style="margin-bottom:22px"><div class="title"><i></i>Sponsor fit by category: taller means a better fit</div><canvas aria-hidden="true"></canvas></section>
   <section class="panel sec"><h3>Sponsor category recommendations</h3><p class="sub">Fit is calculated from this file's age mix, engagement, spenders and international reach. Use it as a starting point to test with sponsors.</p>
     <div class="cats">${sp.categories.map(([cat, fit, brands, why, sc]) => `<div class="cat"><div class="t"><b>${esc(cat)}</b>${fit === "NEED" ? pill("Needs data", "grey") : pill((fit === "HIGH" ? "High fit" : fit === "MED" ? "Medium fit" : "Low fit") + " · " + sc, fit === "HIGH" ? "green" : fit === "MED" ? "amber" : "grey")}</div><div class="br">${esc(brands)}</div><p>${esc(why)}</p></div>`).join("")}</div>
   </section>`;
@@ -2080,11 +2086,123 @@ function renderSponsor(R) {
     saveFile("faniq_sponsorship_deck.pdf", simplePdf("Sponsorship Intelligence", blocks));
   });
   bindTilt();
+  stopViz(); sponsorViz(sp);
 }
 
 /* ================= 3D readiness stand ================= */
 let viz = null;
-function stopViz() { if (viz) { cancelAnimationFrame(viz.raf); viz.ro.disconnect(); viz.renderer.dispose(); viz = null; } }
+function stopViz() {
+  if (viz) { cancelAnimationFrame(viz.raf); viz.ro.disconnect(); viz.renderer.dispose(); viz = null; }
+  dotVizzes.forEach(v => { cancelAnimationFrame(v.raf); v.ro.disconnect(); v.io && v.io.disconnect(); v.renderer.dispose(); }); dotVizzes = [];
+}
+/* ================= 3D dot scenes for the results tabs =================
+   Same dots and shading as the segment and readiness visuals. Each spec gives
+   N dots, where each starts and lands, its colour and delay, and labels.
+   Starts when scrolled into view; respects reduced motion. */
+let dotVizzes = [];
+function dotViz(host, spec) {
+  const canvas = host.querySelector("canvas");
+  if (!window.THREE || !canvas) { host.hidden = true; return; }
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { host.hidden = true; return; }
+  const N = spec.N, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(spec.fov || 34, 1, 1, 2000);
+  const pos = new Float32Array(N * 3), tgt = new Float32Array(N * 3), col = new Float32Array(N * 3), alp = new Float32Array(N), amax = new Float32Array(N), t0 = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const a = spec.from(k), b = spec.to(k), c = spec.color(k);
+    pos.set(a, k * 3); tgt.set(b, k * 3); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; amax[k] = spec.alpha ? spec.alpha(k) : 1;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setAttribute("alpha", new THREE.BufferAttribute(alp, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uSize: { value: 1 } },
+    vertexShader: `attribute float alpha; attribute vec3 color; varying float vA; varying vec3 vC; uniform float uSize;
+      void main(){ vA = alpha; vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = uSize * (100.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vA; varying vec3 vC;
+      void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p); float a = smoothstep(0.5, 0.34, d) * vA; if (a < 0.02) discard;
+        float shade = 1.0 + 0.4 * smoothstep(0.3, 0.0, length(p + vec2(0.12, 0.12))); gl_FragColor = vec4(vC * shade, a); }`,
+    transparent: true, depthWrite: false });
+  scene.add(new THREE.Points(geo, mat));
+  const labels = (spec.labels || []).map(L => { const el = document.createElement("div"); el.className = "seglabel dvl"; el.style.color = L.color; el.innerHTML = L.html; el.style.opacity = 0; host.appendChild(el); return { el, at: new THREE.Vector3(...L.at) }; });
+  function size() {
+    const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.userData.dist = Math.max(spec.minDist || 60, (spec.width + 10) / (2 * Math.tan((spec.fov || 34) / 2 * Math.PI / 180) * camera.aspect));
+    camera.updateProjectionMatrix(); mat.uniforms.uSize.value = (spec.dot || 1.6) * dpr * h / 360 * camera.userData.dist / 100;
+  }
+  const ro = new ResizeObserver(size); ro.observe(host); size();
+  const v = { renderer, ro, raf: 0, io: null }; dotVizzes.push(v);
+  let started = 0, last = performance.now(), shown = false;
+  v.io = new IntersectionObserver(es => { if (es[0].isIntersecting && !started) { started = performance.now(); for (let k = 0; k < N; k++) t0[k] = started + (reduce ? 0 : spec.delay(k)); } }, { threshold: 0.25 }); v.io.observe(host);
+  const tmp = new THREE.Vector3();
+  function loop(t) {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (started) {
+      let moving = 0;
+      for (let k = 0; k < N; k++) {
+        if (t < t0[k]) continue; const f = reduce ? 1 : 1 - Math.exp(-dt * (spec.speed || 3.2)), j = k * 3;
+        pos[j] += (tgt[j] - pos[j]) * f; pos[j + 1] += (tgt[j + 1] - pos[j + 1]) * f; pos[j + 2] += (tgt[j + 2] - pos[j + 2]) * f; alp[k] += (amax[k] - alp[k]) * f;
+        if (Math.abs(tgt[j + 1] - pos[j + 1]) > .3) moving++;
+      }
+      geo.attributes.position.needsUpdate = geo.attributes.alpha.needsUpdate = true;
+      if (!shown && (moving < N * .05 || t - started > 4500)) { shown = true; labels.forEach(l => l.el.style.opacity = 1); }
+    }
+    const d = camera.userData.dist, sway = reduce ? 0 : Math.sin(t / 4200) * (spec.sway || 6);
+    camera.position.set(sway + ptr.sx * 8, (spec.camY || 22) - ptr.sy * 5, d); camera.lookAt(0, spec.lookY || 0, 0);
+    renderer.render(scene, camera);
+    const w = host.clientWidth, h = host.clientHeight;
+    labels.forEach(l => { tmp.copy(l.at).project(camera); l.el.style.left = ((tmp.x + 1) / 2 * w) + "px"; l.el.style.top = Math.min((1 - tmp.y) / 2 * h, h - 34) + "px"; });
+    v.raf = requestAnimationFrame(loop);
+  }
+  v.raf = requestAnimationFrame(loop);
+}
+const rnd01 = (() => { let sd = 7; return () => (sd = (sd * 16807) % 2147483647) / 2147483647; })();
+// Fan Dashboard: dots stack into one tower per attention status.
+function attentionViz(d) {
+  const host = $("attviz"); if (!host) return;
+  const n = d.statusCounts.reduce((a, b) => a + b, 0), per = Math.max(1, Math.ceil(n / 900)), k4 = d.statusCounts.map(c => Math.round(c / per)), N = k4.reduce((a, b) => a + b, 0);
+  const gap = 13, xs = d.statusOrder.map((_, i) => (i - (d.statusOrder.length - 1) / 2) * gap), owner = [], idx = [];
+  k4.forEach((c, i) => { for (let j = 0; j < c; j++) { owner.push(i); idx.push(j); } });
+  const ring = 8, lay = .75, maxH = Math.ceil(Math.max(...k4) / ring) * lay;   // 8 dots around each layer of a tower
+  dotViz(host, { N, width: gap * d.statusOrder.length, camY: maxH * .9 + 6, lookY: maxH * .45, dot: 4.2, minDist: 30, fov: 32,
+    from: k => [xs[owner[k]] + (rnd01() - .5) * 10, -6, (rnd01() - .5) * 10],
+    to: k => { const i = idx[k], a = i * 2.399963, r = 1.4 + 2.4 * ((i % ring) / ring); return [xs[owner[k]] + Math.cos(a) * r, Math.floor(i / ring) * lay, Math.sin(a) * r]; },
+    color: k => new THREE.Color(ATT_HEX[d.statusOrder[owner[k]]]), delay: k => owner[k] * 160 + idx[k] * 4,
+    labels: d.statusOrder.map((st, i) => ({ color: ATT_HEX[st], at: [xs[i], -2.2, 0], html: `${esc(st)}<span>${fmt(d.statusCounts[i])} · ${r0(d.statusCounts[i] / n * 100)}%</span>` })) });
+}
+// Campaigns: the whole fan base as a floor; hospitality and upgrade targets (70+) rise into two columns.
+function targetsViz(R) {
+  const host = $("tgtviz"); if (!host) return;
+  const n = R.D.n, per = Math.max(1, Math.ceil(n / 1100)), N = Math.max(1, Math.round(n / per));
+  const hosp = R.hospitality && R.hospitality.allRows ? R.hospitality.allRows.filter(r => r.score >= 70).length : 0;
+  const up = R.upgrade && R.upgrade.allRows ? R.upgrade.allRows.filter(r => r.score >= 70).length : 0;
+  const H = Math.min(N, Math.round(hosp / per)), U = Math.min(N - H, Math.round(up / per));
+  const cols = Math.ceil(Math.sqrt(N * 2.6)), sp = 1.6, W = cols * sp, D = Math.ceil(N / cols) * sp, cx = [-W * .2, W * .2], ring = 8, lay = .8;
+  const colH = Math.ceil(Math.max(H, U, 1) / ring) * lay + 2;
+  const C = { hosp: new THREE.Color("#B7791F"), up: new THREE.Color("#2F6FDB"), rest: new THREE.Color("#9AA5B8") };
+  const kind = k => k < H ? "hosp" : k < H + U ? "up" : "rest";
+  // spread the target dots across the floor so they rise from everywhere
+  const order = Array.from({ length: N }, (_, i) => i).sort(() => rnd01() - .5);
+  const floor = k => { const i = order[k]; return [(i % cols) * sp - W / 2, 0, Math.floor(i / cols) * sp - D / 2]; };
+  dotViz(host, { N, width: W * .8, camY: colH * .8 + 10, lookY: colH * .35, dot: 3.6, minDist: 30, sway: 6, fov: 32,
+    from: k => { const f = floor(k); return [f[0], -10, f[2]]; },
+    to: k => { const t = kind(k); if (t === "rest") return floor(k); const i = t === "hosp" ? k : k - H, a = i * 2.399963, r = 1.2 + 2.4 * ((i % ring) / ring); return [cx[t === "hosp" ? 0 : 1] + Math.cos(a) * r, 2 + Math.floor(i / ring) * lay, Math.sin(a) * r]; },
+    color: k => C[kind(k)], alpha: k => kind(k) === "rest" ? .55 : 1, delay: k => kind(k) === "rest" ? rnd01() * 600 : 700 + (kind(k) === "hosp" ? k : k - H) * 6,
+    labels: [...(hosp ? [{ color: "#B7791F", at: [cx[0], colH + 1.5, 0], html: `Hospitality targets<span>${fmt(hosp)} fans score 70+</span>`, at2: 1 }] : []),
+             ...(up ? [{ color: "#2F6FDB", at: [cx[1], colH + 1.5, 0], html: `Upgrade targets<span>${fmt(up)} fans score 70+</span>` }] : []),
+             { color: "#6B778C", at: [0, -1, D / 2 + 2], html: `The rest of the fan base<span>stays on the floor</span>` }] });
+}
+// Sponsorship: one column of dots per sponsor category, height = fit score.
+function sponsorViz(sp) {
+  const host = $("spviz"); if (!host) return;
+  const cats = sp.categories.filter(c => c[1] !== "NEED"); if (!cats.length) { host.hidden = true; return; }
+  const per = 3, gap = 10, xs = cats.map((_, i) => (i - (cats.length - 1) / 2) * gap), owner = [], idx = [], ring = 7, lay = .85;
+  cats.forEach((c, i) => { const k = Math.max(1, Math.round(c[4] / 100 * 40) * per); for (let j = 0; j < k; j++) { owner.push(i); idx.push(j); } });
+  const FC = { HIGH: "#5A7A00", MED: "#2F6FDB", LOW: "#9AA5B8" };
+  const maxH = Math.ceil(Math.max(...cats.map(c => Math.round(c[4] / 100 * 40) * per)) / ring) * lay;
+  dotViz(host, { N: owner.length, width: gap * cats.length, camY: maxH * .9 + 6, lookY: maxH * .45, dot: 4, minDist: 30, fov: 32,
+    from: k => [xs[owner[k]] + (rnd01() - .5) * 6, -8, (rnd01() - .5) * 6],
+    to: k => { const i = idx[k], a = i * 2.399963, r = 1 + 2 * ((i % ring) / ring); return [xs[owner[k]] + Math.cos(a) * r, Math.floor(i / ring) * lay, Math.sin(a) * r]; },
+    color: k => new THREE.Color(FC[cats[owner[k]][1]] || "#9AA5B8"), delay: k => owner[k] * 140 + idx[k] * 5,
+    labels: cats.map((c, i) => ({ color: FC[c[1]] || "#6B778C", at: [xs[i], -2.2, 0], html: `<em class="dvn">${esc(c[0]).replace(/ (&amp;|and) /, " $1<br>").replace(/^(\S+) (\S+)$/, "$1<br>$2")}</em><span>Fit ${c[4]}</span>` })) });
+}
 function startViz(D) {
   stopViz();
   const host = $("viz"), canvas = $("vizc");
