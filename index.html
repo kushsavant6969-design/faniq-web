@@ -355,7 +355,7 @@ aside.cols .sub{margin:0 0 12px;font-size:.85rem;color:var(--muted)}
 @media (max-width:960px){.grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}}
 .grid2 > .sec{margin-bottom:0}
 .segviz{position:relative;min-height:360px;padding:0;overflow:hidden}
-.dotviz{min-height:340px}.dotviz .seglabel{transition:opacity .6s}.dotviz .seglabel .dvn{font-style:normal;display:block;white-space:normal;line-height:1.15}
+.dotviz{min-height:340px}.funviz{min-height:540px}.funviz .title{flex-wrap:wrap}.funviz .title .segsub{flex-basis:100%;margin:2px 0 0 16px}.funviz canvas{position:absolute;inset:0;width:100%;height:100%}.fvl span{display:block;font-weight:500;color:var(--muted);font-size:.72rem}@media (max-width:640px){.funviz{min-height:420px}.fvl{font-size:.66rem}}.dotviz .seglabel{transition:opacity .6s}.dotviz .seglabel .dvn{font-style:normal;display:block;white-space:normal;line-height:1.15}
 @media (max-width:640px){.dotviz .seglabel{font-size:.64rem}}
 .segviz canvas{position:absolute;inset:0;width:100%;height:100%}
 .segviz .title{position:absolute;left:18px;top:16px;font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:8px;z-index:2}
@@ -2257,8 +2257,8 @@ function renderPremium(R) {
   out.innerHTML = `
   <div class="chead"><div><h2>FanLens Premium</h2><p>The personalised version of FanLens. You bring the commercial problem, in any sport, and FanLens finds the exact fans who solve it, from your own data.</p></div>
     <a class="btn btn-primary" href="mailto:kushsavantloughborough@gmail.com?subject=FanLens%20Premium">Get in touch</a></div>
-  ${R && ((R.hospitality && R.hospitality.allRows) || (R.upgrade && R.upgrade.allRows)) ? `<section class="panel segviz dotviz tilt" id="tgtviz" style="margin-bottom:8px"><div class="title"><i></i>Who's ready to buy: targets rise out of the whole fan base</div><canvas aria-hidden="true"></canvas></section>
-  <p class="disclaim" style="margin:0 0 22px">Example from the sample data: the fans most ready for hospitality or a membership upgrade rise out of the whole fan base. In Premium, this is built from your club's own history.</p>` : ""}
+  <section class="panel segviz funviz tilt" id="funviz"><div class="title"><i></i>From every fan to the few worth calling<span class="segsub">Every fan goes in. Only the ones ready to act come out the bottom.</span></div><canvas></canvas></section>
+  <p class="disclaim" style="margin:8px 0 22px">Example from the sample data. In Premium, the funnel is built from your club's own history and your own goal.</p>
   <section class="panel sec tilt"><h3>Questions FanLens Premium can answer</h3><p class="sub">Every answer comes from your own data, so what FanLens can tell you depends on the columns in your file.</p>
     <ol class="pqs">${PREMIUM_QS.map(([q, a]) => `<li><b>${q}</b><span>${a}</span></li>`).join("")}</ol>
   </section>
@@ -2278,7 +2278,94 @@ function renderPremium(R) {
     </div>
   </section>
   <section class="panel sec tilt pcta"><h3>Get your answers</h3><p class="sub">Contact Kush Savant: <a href="mailto:kushsavantloughborough@gmail.com">kushsavantloughborough@gmail.com</a> or <a href="mailto:kushsavant83576@gmail.com">kushsavant83576@gmail.com</a></p></section>`;
-  bindTilt(); stopViz(); targetsViz(R);
+  bindTilt(); stopViz(); funnelViz(R);
+}
+/* 3D glass funnel for FanLens Premium: every fan drops in at the top, spirals
+   down, and only the targets come out of the spout, lit up in their colour. */
+function funnelViz(R) {
+  const host = $("funviz"); if (!host) return;
+  const canvas = host.querySelector("canvas");
+  if (!window.THREE || !canvas) { host.hidden = true; return; }
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { host.hidden = true; return; }
+  const n = (R && R.D && R.D.n) || 300;
+  const hosp = R && R.hospitality && R.hospitality.allRows ? R.hospitality.allRows.filter(r => r.score >= 70).length : 0;
+  const up = R && R.upgrade && R.upgrade.allRows ? R.upgrade.allRows.filter(r => r.score >= 70).length : 0;
+  const N = Math.min(n, 700), sc = N / n, H = Math.round(hosp * sc), U = Math.min(N - H, Math.round(up * sc));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 400), group = new THREE.Group(); scene.add(group);
+  const TOP = 10, NECK = -5, END = -9;
+  const rad = y => y >= NECK ? 1.8 + 11.5 * Math.pow((y - NECK) / (TOP - NECK), 1.7) : 1.8 - (NECK - y) * .08;
+  // glass body
+  const prof = []; for (let k = 0; k <= 60; k++) { const y = END + (TOP - END) * k / 60; prof.push(new THREE.Vector2(rad(y), y)); }
+  const glass = new THREE.Mesh(new THREE.LatheGeometry(prof, 120), new THREE.ShaderMaterial({
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(normalize(vN), vV)), 2.2);
+      vec3 c = mix(vec3(0.93,0.96,1.0), vec3(0.18,0.43,0.86), f * 0.75); gl_FragColor = vec4(c, 0.05 + 0.5 * f); }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  group.add(glass);
+  // fine rings and ribs, like etched glass
+  const lineM = a => new THREE.LineBasicMaterial({ color: 0x0E1A2E, transparent: true, opacity: a });
+  [TOP, 6, 2.5, -.5, -3, NECK, END].forEach((y, i) => { const pts = []; for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * rad(y), y, Math.sin(a) * rad(y))); }
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineM(i === 0 ? .32 : .1))); });
+  for (let r = 0; r < 12; r++) { const a = r / 12 * Math.PI * 2, pts = []; for (let k = 0; k <= 30; k++) { const y = END + (TOP - END) * k / 30; pts.push(new THREE.Vector3(Math.cos(a) * rad(y), y, Math.sin(a) * rad(y))); }
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineM(.05))); }
+  // fans
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), alp = new Float32Array(N), siz = new Float32Array(N);
+  const kind = new Uint8Array(N), off = new Float32Array(N), a0 = new Float32Array(N), rr = new Float32Array(N), pool = new Float32Array(N * 2);
+  const order = Array.from({ length: N }, (_, i) => i).sort(() => rnd01() - .5);
+  for (let k = 0; k < N; k++) { const o = order[k]; kind[k] = o < H ? 1 : o < H + U ? 2 : 0; off[k] = rnd01(); a0[k] = rnd01() * Math.PI * 2; rr[k] = .35 + rnd01() * .55;
+    const pa = rnd01() * Math.PI * 2, pr = 1.5 + Math.sqrt(rnd01()) * 4.2; pool[k * 2] = Math.cos(pa) * pr; pool[k * 2 + 1] = Math.sin(pa) * pr; }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  geo.setAttribute("alpha", new THREE.BufferAttribute(alp, 1)); geo.setAttribute("size", new THREE.BufferAttribute(siz, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms: { uSize: { value: 1 } },
+    vertexShader: `attribute float alpha; attribute float size; attribute vec3 color; varying float vA; varying vec3 vC; uniform float uSize;
+      void main(){ vA = alpha; vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = uSize * size * (100.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vA; varying vec3 vC; void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p);
+      float core = smoothstep(0.5, 0.3, d); float a = core * vA; if (a < 0.02) discard;
+      float shade = 1.0 + 0.45 * smoothstep(0.3, 0.0, length(p + vec2(0.12, 0.12))); gl_FragColor = vec4(vC * shade, a); }`,
+    transparent: true, depthWrite: false });
+  group.add(new THREE.Points(geo, mat));
+  const C = [new THREE.Color("#8A97AC"), new THREE.Color("#C8891E"), new THREE.Color("#2F6FDB")], tmpC = new THREE.Color();
+  const PERIOD = 9;
+  function place(k, t) {
+    const u = ((t / PERIOD + off[k]) % 1), j = k * 3, tg = kind[k] > 0; let x, y, z, a = 1, sz = 1, lit = 0;
+    if (u < .12) { const f = u / .12; y = TOP + 5 - 5 * f; const r = rad(TOP) * rr[k] * (1.05 - .05 * f); x = Math.cos(a0[k]) * r; z = Math.sin(a0[k]) * r; a = Math.min(1, f * 3); }
+    else if (u < .7) { const f = (u - .12) / .58, y0 = TOP + (NECK - TOP) * Math.pow(f, .85); y = y0; const r = rad(y0) * (tg ? rr[k] * (1 - .55 * f) : rr[k]), an = a0[k] + f * Math.PI * 4.5;
+      x = Math.cos(an) * r; z = Math.sin(an) * r; if (!tg) a = f < .55 ? 1 : Math.max(0, 1 - (f - .55) / .3); else lit = Math.max(0, (f - .7) / .3); }
+    else if (tg && u < .8) { const f = (u - .7) / .1; y = NECK + (END - NECK) * f; const an = a0[k] + Math.PI * 4.5 + f * 2; x = Math.cos(an) * .9; z = Math.sin(an) * .9; lit = 1; sz = 1.25; }
+    else if (tg) { const f = Math.min(1, (u - .8) / .12); const e = 1 - Math.pow(1 - f, 3); y = END - 1 - 3.4 * e; x = pool[k * 2] * e; z = pool[k * 2 + 1] * e; lit = 1; sz = 1.5; a = u > .96 ? Math.max(0, 1 - (u - .96) / .04) : 1; }
+    else { x = y = z = 0; a = 0; }
+    pos[j] = x; pos[j + 1] = y; pos[j + 2] = z; alp[k] = a * (tg ? 1 : .8); siz[k] = sz;
+    tmpC.copy(C[0]).lerp(C[kind[k]], lit); col[j] = tmpC.r; col[j + 1] = tmpC.g; col[j + 2] = tmpC.b;
+  }
+  const mk = (cls, html, color) => { const el = document.createElement("div"); el.className = "seglabel fvl " + cls; el.innerHTML = html; if (color) el.style.color = color; host.appendChild(el); return el; };
+  const L = [{ el: mk("", `${fmt(n)} fans go in<span>your whole fan base</span>`), p: new THREE.Vector3(rad(TOP) + 5.5, TOP + 1, 0), side: true }];
+  if (hosp) L.push({ el: mk("", `${fmt(hosp)} ready for hospitality<span>score 70+</span>`, "#B7791F"), p: new THREE.Vector3(-11, END - 2.4, 0) });
+  if (up) L.push({ el: mk("", `${fmt(up)} ready to upgrade<span>score 70+</span>`, "#2F6FDB"), p: new THREE.Vector3(11, END - 2.4, 0) });
+  function size() {
+    const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h;
+    const needH = 31, needW = 36, t = Math.tan(15 * Math.PI / 180);
+    camera.userData.dist = Math.max(needH / (2 * t), needW / (2 * t * camera.aspect)) + 6;
+    camera.updateProjectionMatrix(); mat.uniforms.uSize.value = 4.2 * dpr * h / 520;
+  }
+  const ro = new ResizeObserver(size); ro.observe(host); size();
+  const v = { renderer, ro, raf: 0, io: null }; dotVizzes.push(v);
+  let visible = true; v.io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: .05 }); v.io.observe(host);
+  const tmp = new THREE.Vector3(), t0 = performance.now();
+  function frame(now) {
+    const t = reduce ? PERIOD * .42 : (now - t0) / 1000;
+    for (let k = 0; k < N; k++) place(k, t);
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.alpha.needsUpdate = geo.attributes.size.needsUpdate = true;
+    group.rotation.y = reduce ? .4 : t * .12;
+    const d = camera.userData.dist; camera.position.set(0, 9, d); camera.lookAt(0, -.5, 0);
+    renderer.render(scene, camera);
+    const w = host.clientWidth, h = host.clientHeight;
+    L.forEach(l => { tmp.copy(l.p).project(camera); const half = l.el.offsetWidth / 2 + 8;
+      l.el.style.left = Math.min(w - half, Math.max(half, (tmp.x + 1) / 2 * w)) + "px"; l.el.style.top = ((1 - tmp.y) / 2 * h - 14) + "px"; });
+  }
+  function loop(now) { if (visible || reduce) frame(now); if (!reduce) v.raf = requestAnimationFrame(loop); }
+  if (reduce) frame(performance.now()); else v.raf = requestAnimationFrame(loop);
 }
 function targetsViz(R) {
   const host = $("tgtviz"); if (!host) return;
