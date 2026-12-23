@@ -298,6 +298,13 @@ aside.cols .sub{margin:0 0 12px;font-size:.85rem;color:var(--muted)}
 .chead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .chead h2{margin:0 0 6px;font-size:clamp(1.5rem,2.6vw,2rem);font-weight:850;letter-spacing:-.02em}
 .chead p{margin:0;color:var(--muted);font-size:.95rem;max-width:56ch}
+.pqs{margin:14px 0 0;padding-left:1.6em;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+@media (max-width:760px){.pqs{grid-template-columns:minmax(0,1fr)}}
+.pqs li::marker,.psteps li::marker{color:var(--lime);font-weight:800}
+.pqs b,.psteps b{display:block;font-size:.95rem}.pqs span,.psteps span{display:block;margin-top:3px;color:var(--muted);font-size:.86rem;line-height:1.45}
+.psteps{margin:12px 0 0;padding-left:1.5em;display:grid;gap:12px}
+.pp{margin:10px 0 0;color:var(--muted);font-size:.92rem;line-height:1.55}.pp:first-of-type{margin-top:12px}
+.pcta a{color:var(--lime);font-weight:650}
 .bubble{padding:20px 22px 12px;margin-bottom:22px}
 .bubble svg{display:block;width:100%;height:auto}
 .bubble .axl{font-size:10px;fill:#8A97AC}
@@ -649,8 +656,8 @@ body.intro{overflow:hidden}
       <p>It scores your whole fan base in one go, using the file you upload. Try it now with the sample data.</p>
     </section>
     <section class="panel tilt offbox offright">
-      <h3>Answer your own questions</h3>
-      <p>FanLens can also answer more personalised questions based on your own data set. Every answer comes from your data, so what FanLens can tell you depends on the columns in your file.</p>
+      <h3>FanLens Premium</h3>
+      <p>FanLens Premium answers more personalised questions based on your own data set. Every answer comes from your data, so what FanLens can tell you depends on the columns in your file.</p>
       <ol class="qlist">
       <li>Which casual fans are most likely to become members?</li>
       <li>Which members are ready to move up a tier?</li>
@@ -688,6 +695,7 @@ body.intro{overflow:hidden}
     <button class="tab" type="button" data-tab="dashboard"><span class="tl" data-full="Fan Dashboard" data-short="Fans">Fan Dashboard</span></button>
     <button class="tab" type="button" data-tab="campaign"><span class="tl" data-full="Campaigns &amp; Targets" data-short="Targets">Campaigns &amp; Targets</span></button>
     <button class="tab" type="button" data-tab="sponsor"><span class="tl" data-full="Sponsorship Intelligence" data-short="Sponsors">Sponsorship Intelligence</span></button>
+    <button class="tab" type="button" data-tab="premium"><span class="tl" data-full="FanLens Premium" data-short="Premium">FanLens Premium</span></button>
   </nav>
   <div id="outlook"></div>
 </div>
@@ -1554,7 +1562,7 @@ function openTab(name) {
   if (!LAST) return;
   document.querySelectorAll(".tab[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   stopViz();
-  if (name === "dashboard") renderDashboard(LAST); else if (name === "campaign") renderCampaign(LAST); else if (name === "sponsor") renderSponsor(LAST); else renderOutlook(LAST);
+  if (name === "dashboard") renderDashboard(LAST); else if (name === "campaign") renderCampaign(LAST); else if (name === "sponsor") renderSponsor(LAST); else if (name === "premium") renderPremium(LAST); else renderOutlook(LAST);
 }
 function showResults(R) {
   LAST = R;
@@ -1853,12 +1861,7 @@ function renderDashboard(R) {
   </section>
 
 ` : ''}
-  ${ladder}
 
-  <section class="panel sec"><h3>Fan lifetime value</h3><p class="sub">Estimated LTV per fan.</p>
-    <div class="dist" style="padding:0">${hist(L.values, 0, L.p95 > 0 ? L.p95 : 1, 40, "#5A7A00").replace('aria-hidden="true"', 'aria-hidden="true" class="ltvsvg"')}<div class="ax"><span>\u00A30</span><span>${gbp(L.p95)}</span></div></div>
-    <p class="cap2">${L.onlyPositive ? `${fmt(L.zero)} fans (${r0(L.zero / n * 100)}%) have no lifetime value yet, so this shows the ${fmt(L.values.length)} who do. ` : ""}X-axis capped at the 95th percentile (${gbp(L.p95)}) for readability. ${fmt(L.outliers)} fans sit above this, up to ${gbp(L.max)}.</p>
-  </section>
 
 `;
   bindTilt();
@@ -2014,10 +2017,9 @@ function renderCampaign(R) {
     </article>`;
   };
   out.innerHTML = `
-  <div class="chead"><div><h2>Campaigns &amp; targets</h2><p>A ready-to-run brief for every segment, then the individual fans to contact first.</p></div>
+  <div class="chead"><div><h2>Campaigns &amp; targets</h2><p>A ready-to-run brief for every segment, then the fans to contact first.</p></div>
     <button class="btn btn-primary" id="dlAll" type="button">Download all briefs (PDF)</button></div>
   <section class="panel bubble tilt"><h3 style="margin:0 0 4px;font-size:1.05rem">Where the return is</h3><p class="sub" style="margin:0 0 6px;font-size:.85rem;color:var(--muted)">Estimated revenue against ROI for each segment's campaign. Bubble size is the number of fans.</p>${bubble}</section>
-  ${(R.hospitality && R.hospitality.allRows) || (R.upgrade && R.upgrade.allRows) ? `<section class="panel segviz dotviz tilt" id="tgtviz" style="margin-bottom:22px"><div class="title"><i></i>Who's ready to buy: targets rise out of the whole fan base</div><canvas aria-hidden="true"></canvas></section>` : ""}
   <section class="briefs">${live.map(card).join("")}</section>
   ${C.length > live.length ? `<p class="disclaim" style="margin:-6px 0 22px">No fans in ${C.filter(b => !b.count).map(b => b.segment).join(" or ")} in this file, so no brief is generated for ${C.filter(b => !b.count).length === 1 ? "it" : "them"}.</p>` : ""}
   ${R.dashboard ? `<h3 class="tgt-h">Who to contact first</h3>
@@ -2025,8 +2027,6 @@ function renderCampaign(R) {
     <div class="panel sec"><h3>Top 10 highest value fans</h3><p class="sub">Protect these relationships.</p>${fanTable(R.dashboard.idCol, R.dashboard.topValue, "Est. LTV", gbp, "var(--lime)")}</div>
     <div class="panel sec"><h3>Top 10 highest churn risk</h3><p class="sub">Most likely to drift away next.</p>${fanTable(R.dashboard.idCol, R.dashboard.topChurn, "Churn risk", v => FanIQ.pyRound(v), "var(--red)")}</div>
   </section>` : ""}
-  ${hospSection(R)}
-  ${upSection(R)}
   <section class="panel gen" id="gen">
     <h3 style="margin:0 0 4px;font-size:1.15rem">Campaign generator</h3>
     <p class="sub" style="margin:0;font-size:.88rem;color:var(--muted)">Pick a segment, edit the brief, then download it.</p>
@@ -2058,7 +2058,7 @@ function renderCampaign(R) {
     const b = custom(), text = `${b.segment} campaign brief\n${fmt(b.count)} fans, est. revenue GBP ${fmt(b.est)}, ROI ${b.roi.toFixed(1)}x, ${b.confidence} confidence\n\nObjective: ${b.objective}\nChannel: ${b.channel}\nMessage angle: ${b.angle}\nOffer: ${b.offer}\nTiming: ${b.timing}\nSuccess metric: ${b.metric}`;
     try { await navigator.clipboard.writeText(text); toast("Brief copied"); } catch (e) { toast("Couldn't copy here. Select the text and copy it manually."); }
   });
-  bindTilt();  stopViz(); targetsViz(R);
+  bindTilt();
 }
 
 
@@ -2239,6 +2239,47 @@ function attentionViz(d) {
     labels: d.statusOrder.map((st, i) => ({ color: ATT_HEX[st], at: [xs[i], -2.2, 0], html: `${esc(st)}<span>${fmt(d.statusCounts[i])} · ${r0(d.statusCounts[i] / n * 100)}%</span>` })) });
 }
 // Campaigns: the whole fan base as a floor; hospitality and upgrade targets (70+) rise into two columns.
+/* FanLens Premium: what the personalised version answers, with the targets chart as an example. */
+const PREMIUM_QS = [
+  ["Which casual fans are most likely to become members?", "Ranked by how closely they behave like the fans who already joined."],
+  ["Which members are ready to move up a tier?", "The members whose attendance and spend already look like the tier above."],
+  ["Which general admission fans could move to hospitality?", "Fans who spend and book like your hospitality buyers, ready for a first offer."],
+  ["Which fans should you target in your next campaign?", "A ranked list for the goal you choose, with the reason for each fan."],
+  ["Who are your biggest spenders?", "Who drives your revenue now, and who is worth protecting."],
+  ["Which fans are at risk of not renewing?", "Early warning on the fans drifting away, while there is still time to act."],
+  ["Which lapsed fans are worth winning back?", "The lapsed fans with the most value left, so win-back budget goes where it pays."],
+  ["Did your campaign work, and who would have bought anyway?", "A hold-back group shows the extra sales the campaign really caused."],
+  ["Where can you find more fans like your best ones?", "The traits your best fans share, turned into a profile you can target."],
+  ["Which fixtures need a push to fill the seats?", "The matches most likely to have empty seats, and the fans to invite."]
+];
+function renderPremium(R) {
+  const out = $("outlook");
+  out.innerHTML = `
+  <div class="chead"><div><h2>FanLens Premium</h2><p>The personalised version of FanLens. You bring the commercial problem, in any sport, and FanLens finds the exact fans who solve it, from your own data.</p></div>
+    <a class="btn btn-primary" href="mailto:kushsavantloughborough@gmail.com?subject=FanLens%20Premium">Get in touch</a></div>
+  ${R && ((R.hospitality && R.hospitality.allRows) || (R.upgrade && R.upgrade.allRows)) ? `<section class="panel segviz dotviz tilt" id="tgtviz" style="margin-bottom:8px"><div class="title"><i></i>Who's ready to buy: targets rise out of the whole fan base</div><canvas aria-hidden="true"></canvas></section>
+  <p class="disclaim" style="margin:0 0 22px">Example from the sample data: the fans most ready for hospitality or a membership upgrade rise out of the whole fan base. In Premium, this is built from your club's own history.</p>` : ""}
+  <section class="panel sec tilt"><h3>Questions FanLens Premium can answer</h3><p class="sub">Every answer comes from your own data, so what FanLens can tell you depends on the columns in your file.</p>
+    <ol class="pqs">${PREMIUM_QS.map(([q, a]) => `<li><b>${q}</b><span>${a}</span></li>`).join("")}</ol>
+  </section>
+  <section class="grid2 even">
+    <div class="panel sec tilt"><h3>How it works</h3>
+      <ol class="psteps">
+        <li><b>You send your data and tell me the problem.</b><span>Any fan CSV works: tickets, spend, membership, engagement.</span></li>
+        <li><b>FanLens learns from your club's own history.</b><span>Machine learning finds the signals that matter for your fans, rather than fixed rules.</span></li>
+        <li><b>It ranks the fans most likely to act, and shows you exactly why.</b><span>A ready-to-use list, with the reason next to every fan.</span></li>
+        <li><b>It proves what worked.</b><span>A hold-back group measures the extra revenue a campaign really brought in.</span></li>
+      </ol>
+    </div>
+    <div class="panel sec tilt"><h3>Your data stays private</h3>
+      <p class="pp">FanLens Premium is a separate version from this demo. It runs offline on a secure machine, so your data is never uploaded online.</p>
+      <p class="pp">Your data is never shared, sold or used for anyone else, and it is removed when the work is done.</p>
+      <p class="pp">Happy to work under your NDA or data-sharing agreement.</p>
+    </div>
+  </section>
+  <section class="panel sec tilt pcta"><h3>Get your answers</h3><p class="sub">Contact Kush Savant: <a href="mailto:kushsavantloughborough@gmail.com">kushsavantloughborough@gmail.com</a> or <a href="mailto:kushsavant83576@gmail.com">kushsavant83576@gmail.com</a></p></section>`;
+  bindTilt(); stopViz(); targetsViz(R);
+}
 function targetsViz(R) {
   const host = $("tgtviz"); if (!host) return;
   const n = R.D.n, per = Math.max(1, Math.ceil(n / 1100)), N = Math.max(1, Math.round(n / per));
