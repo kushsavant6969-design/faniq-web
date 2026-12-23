@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FanIQ: find the fans ready to buy</title>
-<meta name="description" content="FanIQ scores every fan in your CRM on commercial readiness.">
+<title>FanLens: find the fans ready to buy</title>
+<meta name="description" content="FanLens scores every fan in your CRM on commercial readiness.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -506,13 +506,13 @@ body.intro{overflow:hidden}
 </style>
 </head>
 <body>
-<div id="landing" hidden aria-label="FanIQ results reveal">
+<div id="landing" hidden aria-label="FanLens results reveal">
 <main class="stage" id="L_stage">
   <canvas id="L_c" aria-hidden="true"></canvas>
   <header class="hud">
-    <a class="logo" href="#" aria-label="FanIQ">
+    <a class="logo" href="#" aria-label="FanLens">
       <svg viewBox="0 0 16 22" aria-hidden="true"><path d="M10 0 0 13h6l-2 9L16 8h-6z" fill="#FF7A1A"/></svg>
-      FanIQ
+      FanLens
     </a>
     <button class="ghost-btn" id="L_skip" type="button">Skip to results</button>
   </header>
@@ -527,7 +527,7 @@ body.intro{overflow:hidden}
     </svg>
     <div class="tiles">
       <div class="tile"><b id="L_fields">11</b><span>Data fields</span></div>
-      <div class="tile"><b id="L_matched">0</b><span>FanIQ matches</span></div>
+      <div class="tile"><b id="L_matched">0</b><span>FanLens matches</span></div>
       <div class="tile"><b>Today</b><span>Last scored</span></div>
     </div>
   </div>
@@ -549,7 +549,7 @@ body.intro{overflow:hidden}
     <p class="fdef">FCRS = Fan Commercial Readiness Score. A single 0 to 100 score showing how ready each fan is to spend with the club, built from their spending, loyalty, activity and membership behaviour.</p>
   </div>
   <div class="panel side" id="L_signals" aria-hidden="true" hidden>
-    <h3><i></i>What FanIQ found</h3>
+    <h3><i></i>What FanLens found</h3>
     <div class="sig"><em>1</em><span id="L_f1"></span></div>
     <div class="sig"><em>2</em><span id="L_f2"></span></div>
     <div class="sig"><em>3</em><span id="L_f3"></span></div>
@@ -572,9 +572,9 @@ body.intro{overflow:hidden}
 <canvas id="field" aria-hidden="true"></canvas>
 
 <header class="hud">
-  <a class="logo" href="#" id="home" aria-label="FanIQ home">
+  <a class="logo" href="#" id="home" aria-label="FanLens home">
     <svg viewBox="0 0 16 22" aria-hidden="true"><path d="M10 0 0 13h6l-2 9L16 8h-6z" fill="#FF7A1A"/></svg>
-    FanIQ
+    FanLens
   </a>
   <nav class="steps" aria-label="Progress">
     <span class="on" id="s1"><i>1</i><b>Upload</b></span>
@@ -588,7 +588,7 @@ body.intro{overflow:hidden}
   <div class="upgrid">
     <section>
       <h1>Upload your fan database</h1>
-      <p class="lede">Works with most fan CSVs. Include at least two columns about what fans do (spend, tickets, attendance, engagement or membership). FanIQ reads your columns, matches them to what it needs, and scores every fan on commercial readiness.</p>
+      <p class="lede">Works with most fan CSVs. Include at least two columns about what fans do (spend, tickets, attendance, engagement or membership). FanLens reads your columns, matches them to what it needs, and scores every fan on commercial readiness.</p>
       <div class="panel tilt drop" id="drop" tabindex="0" role="button" aria-label="Choose a CSV file to upload">
         <div class="inner">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
@@ -609,7 +609,7 @@ body.intro{overflow:hidden}
         <div class="stats">
           <div class="stat"><b id="rows">0</b><span>Fans</span></div>
           <div class="stat"><b id="cols">0</b><span>Columns</span></div>
-          <div class="stat"><b id="feat">0</b><span>FanIQ columns matched</span></div>
+          <div class="stat"><b id="feat">0</b><span>FanLens columns matched</span></div>
         </div>
         <div class="preview"><table id="table"></table></div>
         <div class="msg" id="msg"></div>
@@ -631,7 +631,7 @@ body.intro{overflow:hidden}
 
     <aside class="panel tilt cols" aria-labelledby="colsTitle">
       <h3 id="colsTitle">What each column unlocks</h3>
-      <p class="sub">FanIQ works with whatever your file has. It needs at least two columns about what fans do (spend, tickets, attendance, engagement or membership); the rest adds detail. Names don't have to match exactly.</p>
+      <p class="sub">FanLens works with whatever your file has. It needs at least two columns about what fans do (spend, tickets, attendance, engagement or membership); the rest adds detail. Names don't have to match exactly.</p>
       <div id="colList"></div>
       <div class="copyrow"><span>Building a file from scratch?</span><button id="copy" type="button">Copy column headers</button></div>
     </aside>
@@ -669,10 +669,10 @@ body.intro{overflow:hidden}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-/* FanIQ scoring engine: JavaScript port of app.py (compute_scores, compute_fcrs, commercial outlook helpers).
+/* FanLens scoring engine: JavaScript port of app.py (compute_scores, compute_fcrs, commercial outlook helpers).
    Kept deliberately close to the Python so figures match the Streamlit app. */
-/* FanIQ helpers that stay in the browser: reading values, dates and matching
-   column names. All scoring runs on the FanIQ server (see Scorer below). */
+/* FanLens helpers that stay in the browser: reading values, dates and matching
+   column names. All scoring runs on the FanLens server (see Scorer below). */
 const FanIQ = (() => {
   const _d = new Date(); let TODAY = Date.UTC(_d.getFullYear(), _d.getMonth(), _d.getDate()); // real date (Streamlit app is fixed at 28 June 2026)
   const NA = new Set(["", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan", "1.#IND", "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "n/a", "nan", "null"]); // "None" is a real membership value, so it is not treated as missing
@@ -715,7 +715,7 @@ const FanIQ = (() => {
     Family: ["bought_junior_tickets", "junior_tickets", "family", "has_children", "has_kids", "junior_buyer"],
     Distance: ["distance_band", "distance", "distance_km", "travel_distance", "miles_from_stadium", "distance_from_stadium"]
   };
-  // Columns that describe what fans DO. FanIQ needs at least two of them to
+  // Columns that describe what fans DO. FanLens needs at least two of them to
   // say anything useful; everything else (age, gender, country...) is context.
   const BEHAVIOUR_COLS = ["Last_Attended", "Tickets_Purchased", "Spend", "Membership_Type", "Engagement_Score", "Matches_Attended"];
   const MATCHED_CORE = ["Fan_ID", "Age", "Gender", "Last_Attended", "Tickets_Purchased", "Spend", "Membership_Type", "Engagement_Score"];
@@ -1169,7 +1169,7 @@ function renderCols(map, headers) {
   if (headers) $("colList").querySelectorAll("select").forEach(sel => sel.addEventListener("change", () => {
     clearTimeout(autoT);
     const key = sel.dataset.key, val = sel.value;
-    // One file column can feed only one FanIQ column.
+    // One file column can feed only one FanLens column.
     if (val) for (const k of Object.keys(current.map)) if (k !== key && current.map[k] === val) delete current.map[k];
     if (val) current.map[key] = val; else delete current.map[key];
     current.edited = true;
@@ -1191,7 +1191,7 @@ function handle(file) {
   if (!window.Papa) return showError("The CSV reader didn't load. Check your connection and refresh the page.");
   Papa.parse(file, { header: true, skipEmptyLines: true,
     complete: res => show(file.name, file.size, res.meta.fields || [], res.data),
-    error: () => showError("FanIQ couldn't read that file. Check it opens in Excel, then try again.") });
+    error: () => showError("FanLens couldn't read that file. Check it opens in Excel, then try again.") });
 }
 function showError(text) {
   const m = $("msg"); m.className = "msg on"; m.textContent = text;
@@ -1228,7 +1228,7 @@ const Access = {
 Access.wake();
 const USED_MSG = "You've used your free analysis. To run more, get in touch.";
 /* ---- Scoring ----
-   The file is sent to the FanIQ server, scored in memory and deleted straight
+   The file is sent to the FanLens server, scored in memory and deleted straight
    away; only the results come back. The scoring formula never reaches the page. */
 const Scorer = {
   async run(headers, rows, map) {
@@ -1257,7 +1257,7 @@ function gateMsg(text, info) { const m = $("msg"); m.textContent = text; m.class
 
 /* ---- Ticket-level files ----
    Ticketing systems export one row per purchase, so the same fan appears many
-   times. When the fan ID repeats, FanIQ rolls the file up to one row per fan
+   times. When the fan ID repeats, FanLens rolls the file up to one row per fan
    (matches attended, tickets, spend, first/last match, juniors...) before
    scoring, and says it did. */
 const TX = {
@@ -1421,14 +1421,14 @@ function evaluate(fresh) {
     const key = Object.keys(FanIQ.CORE_COLUMNS)[i]; el.classList.toggle("hit", !!map[key]); el.classList.toggle("miss", !map[key]);
   });
   const core = CORE8.filter(c => map[c]), m = $("msg");
-  // Guessed matches (column name differs from FanIQ's) are shown for a check
+  // Guessed matches (column name differs from FanLens's) are shown for a check
   // instead of auto-scoring, so a wrong guess never silently skews the results.
-  // Columns FanIQ built itself from a ticket-level file are never "guesses".
+  // Columns FanLens built itself from a ticket-level file are never "guesses".
   const guessed = current.rolled ? [] : Object.entries(map).filter(([k, v]) => k.toLowerCase() !== v.toLowerCase().trim().replace(/ /g, "_"));
   clearTimeout(autoT);
   if (!rows.length) { m.className = "msg on"; m.textContent = "That file has headers but no fans in it."; $("score").disabled = true; }
   else if (BEHAVIOUR8.filter(c => map[c]).length < 2) {
-    m.className = "msg on"; m.textContent = `FanIQ needs at least two columns about what fans do, such as spend, tickets bought, matches attended, last attended, engagement or membership. Pick your columns on the right, or add them to your file.`;
+    m.className = "msg on"; m.textContent = `FanLens needs at least two columns about what fans do, such as spend, tickets bought, matches attended, last attended, engagement or membership. Pick your columns on the right, or add them to your file.`;
     $("score").disabled = true;
   } else if (fresh && !guessed.length) {
     m.className = "msg"; $("score").disabled = false;
@@ -1436,7 +1436,7 @@ function evaluate(fresh) {
   } else {
     m.className = "msg on info";
     m.textContent = current.edited ? "Matches updated. Press Score my fans when you're happy."
-      : `FanIQ matched ${guessed.length} of your column${guessed.length > 1 ? "s" : ""} to its own names. Check the matches on the right, then press Score my fans.`;
+      : `FanLens matched ${guessed.length} of your column${guessed.length > 1 ? "s" : ""} to its own names. Check the matches on the right, then press Score my fans.`;
     $("score").disabled = false;
   }
 }
@@ -1445,7 +1445,7 @@ function countUp(el, to, d = 900, f = fmt) {
   const t0 = performance.now();
   (function step(now) { const e = Math.min(1, (now - t0) / d); el.textContent = f(to * (1 - Math.pow(1 - e, 3))); if (e < 1) requestAnimationFrame(step); })(t0);
 }
-$("sample").addEventListener("click", () => { show("faniq_sample.csv", 0, SAMPLE.headers, SAMPLE.rows.map(r => ({ ...r }))); current.sample = true; $("gate").hidden = true; });
+$("sample").addEventListener("click", () => { show("fanlens_sample.csv", 0, SAMPLE.headers, SAMPLE.rows.map(r => ({ ...r }))); current.sample = true; $("gate").hidden = true; });
 $("copy").addEventListener("click", async () => {
   const text = Object.keys(FanIQ.CORE_COLUMNS).join(",");
   try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; } catch (e) { $("copy").textContent = text; }
@@ -1475,14 +1475,14 @@ $("score").addEventListener("click", async () => {
   const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
   await wait(150); li[0].classList.add("on");
   await wait(350);
-  const slowNote = setTimeout(() => gateMsg("Scoring on the FanIQ server. The first run of the day can take up to a minute while it wakes up.", true), 4000);
+  const slowNote = setTimeout(() => gateMsg("Scoring on the FanLens server. The first run of the day can take up to a minute while it wakes up.", true), 4000);
   let result;
   try { result = await Scorer.run(current.headers, current.rows, current.map); }
   catch (e) {
     clearTimeout(slowNote); ov.hidden = true; scoring = false;
     if (e.status === "locked") { Access.done = null; $("gate").hidden = false; return gateMsg("Enter your access code to run your analysis.", true); }
     if (e.status === "too_big") return gateMsg("That file is too big to score here. Try a smaller export, or get in touch.");
-    return gateMsg("Couldn't reach the FanIQ scoring server. Try again in a minute.");
+    return gateMsg("Couldn't reach the FanLens scoring server. Try again in a minute.");
   }
   clearTimeout(slowNote); $("msg").classList.remove("on", "info");
   li[1].classList.add("on"); await wait(380); li[2].classList.add("on"); await wait(380); li[3].classList.add("on"); await wait(380);
@@ -1535,7 +1535,7 @@ function showResults(R) {
 function renderOutlook(R) {
   const D = R.D, out = $("outlook");
   if (!R.enough || !R.outlook) {
-    out.innerHTML = `<div class="panel toofew"><h3>Not enough data for a Commercial Outlook</h3><p class="sub">FanIQ needs at least two columns about what fans do, such as spend, tickets, matches attended, engagement or membership.</p></div>`;
+    out.innerHTML = `<div class="panel toofew"><h3>Not enough data for a Commercial Outlook</h3><p class="sub">FanLens needs at least two columns about what fans do, such as spend, tickets, matches attended, engagement or membership.</p></div>`;
     return;
   }
   const O = R.outlook, F = O.fcrs, maxRev = O.sorted[0].est_revenue;
@@ -1602,7 +1602,7 @@ function renderOutlook(R) {
     <div class="row"><div class="up">+${gbp(O.biggest.est_revenue)}<small>upside</small></div>${pill(O.biggest.confidence + " confidence", "")}</div>
     <p>The single highest-return action available this week, based on segment value, conversion likelihood and the effort required to execute.</p>
   </section>
-  <p class="disclaim">Revenue figures are estimates from FanIQ's scoring model, based on segment size, average spend and expected recovery rates.</p>`;
+  <p class="disclaim">Revenue figures are estimates from FanLens's scoring model, based on segment size, average spend and expected recovery rates.</p>`;
 
   if (D.fcrsOK) { const big = $("avgF"); countUp(big, F.avg, 1100, v => FanIQ.pyRound(v)); }
   { const sb = $("dlStory"); if (sb) sb.addEventListener("click", () => downloadStory(R)); }
@@ -1707,7 +1707,7 @@ function downloadUp(R) {
   const h = R.upgrade; if (!h || !h.enough) return;
   const q = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const csv = [[h.idCol, "Upgrade_Score", "Next_Step", "Current_Tier", "Why", "Segment", "Score_Type", "Tier", "Holdout"].join(","), ...h.all().map(r => [r.id, r.score, r.move, r.tier, r.why, r.seg, h.mode === "learned" ? "Learned" : "Rule-based", scoreTier(r.score), holdout(r.id)].map(q).join(","))].join("\n");
-  saveFile("faniq_upgrade_targets.csv", new Blob([csv], { type: "text/csv" }));
+  saveFile("fanlens_upgrade_targets.csv", new Blob([csv], { type: "text/csv" }));
 }
 /* Extra CSV columns. Tier: High 70+, Medium 40-69, Low under 40.
    Holdout: about 1 in 10 fans, picked by a seeded hash of the fan ID, so the
@@ -1724,7 +1724,7 @@ function downloadHosp(R) {
   const h = R.hospitality; if (!h || !h.enough) return;
   const q = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const rows = h.all(), csv = [[h.idCol, "Hospitality_Score", "Why", "Segment", "Score_Type", "Tier", "Holdout"].join(","), ...rows.map(r => [r.id, r.score, r.why, r.seg, h.mode === "learned" ? "Learned" : "Rule-based", scoreTier(r.score), holdout(r.id)].map(q).join(","))].join("\n");
-  saveFile("faniq_hospitality_targets.csv", new Blob([csv], { type: "text/csv" }));
+  saveFile("fanlens_hospitality_targets.csv", new Blob([csv], { type: "text/csv" }));
 }
 function card(label, name, hero, acc, pills, foot) {
   return `<div class="panel card tilt" style="--acc:${acc}">
@@ -1911,7 +1911,7 @@ function briefsPdf(list) {
   const W = 210, M = 16, CW = W - M * 2; let y = 0;
   const need = h => { if (y + h > 282) { doc.addPage(); y = 18; } };
   doc.setFillColor(14, 26, 46); doc.rect(0, 0, W, 30, "F");
-  doc.setTextColor(212, 245, 60); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("FanIQ", M, 15);
+  doc.setTextColor(212, 245, 60); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("FanLens", M, 15);
   doc.setTextColor(255, 255, 255); doc.setFontSize(12); doc.text("Campaign Briefs", M, 23);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Generated " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), W - M, 23, { align: "right" });
   y = 42;
@@ -1933,7 +1933,7 @@ function briefsPdf(list) {
     });
     y += 6;
   });
-  need(10); doc.setFontSize(8.5); doc.setTextColor(140, 150, 165); doc.text("Generated by FanIQ. Revenue and ROI are model estimates.", M, y);
+  need(10); doc.setFontSize(8.5); doc.setTextColor(140, 150, 165); doc.text("Generated by FanLens. Revenue and ROI are model estimates.", M, y);
   return doc.output("blob");
 }
 const SEG_ORDER = ["VIP", "High Potential", "Regular", "Win Back", "Dormant"];
@@ -2009,10 +2009,10 @@ function renderCampaign(R) {
   load(sel);
   const custom = () => { const b = { ...C.find(x => x.segment === sel) }; Object.entries(F).forEach(([k, id]) => { b[k] = $(id).value; }); return b; };
   const pdfReady = () => { if (!window.jspdf) { toast("The PDF library didn't load. Check your connection and refresh."); return false; } return true; };
-  $("dlAll").addEventListener("click", () => { if (pdfReady()) saveFile("faniq_campaign_briefs.pdf", briefsPdf(live)); });
+  $("dlAll").addEventListener("click", () => { if (pdfReady()) saveFile("fanlens_campaign_briefs.pdf", briefsPdf(live)); });
   { const hb = $("dlHosp"); if (hb) hb.addEventListener("click", () => downloadHosp(R)); }
   { const ub = $("dlUp"); if (ub) ub.addEventListener("click", () => downloadUp(R)); }
-  $("dlOne").addEventListener("click", () => { if (pdfReady()) saveFile(`faniq_${sel.toLowerCase().replace(/ /g, "_")}_brief.pdf`, briefsPdf([custom()])); });
+  $("dlOne").addEventListener("click", () => { if (pdfReady()) saveFile(`fanlens_${sel.toLowerCase().replace(/ /g, "_")}_brief.pdf`, briefsPdf([custom()])); });
   $("cpOne").addEventListener("click", async () => {
     const b = custom(), text = `${b.segment} campaign brief\n${fmt(b.count)} fans, est. revenue GBP ${fmt(b.est)}, ROI ${b.roi.toFixed(1)}x, ${b.confidence} confidence\n\nObjective: ${b.objective}\nChannel: ${b.channel}\nMessage angle: ${b.angle}\nOffer: ${b.offer}\nTiming: ${b.timing}\nSuccess metric: ${b.metric}`;
     try { await navigator.clipboard.writeText(text); toast("Brief copied"); } catch (e) { toast("Couldn't copy here. Select the text and copy it manually."); }
@@ -2028,7 +2028,7 @@ function simplePdf(title, blocks) {
   const W = 210, M = 16, CW = W - M * 2; let y;
   const need = h => { if (y + h > 282) { doc.addPage(); y = 18; } };
   doc.setFillColor(14, 26, 46); doc.rect(0, 0, W, 30, "F");
-  doc.setTextColor(212, 245, 60); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("FanIQ", M, 15);
+  doc.setTextColor(212, 245, 60); doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text("FanLens", M, 15);
   doc.setTextColor(255, 255, 255); doc.setFontSize(12); doc.text(title, M, 23);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Generated " + new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), W - M, 23, { align: "right" });
   y = 42;
@@ -2037,7 +2037,7 @@ function simplePdf(title, blocks) {
     if (b.p) { const lines = doc.splitTextToSize(b.p.replace(/\u00A3/g, "GBP "), CW); need(lines.length * 5.2); doc.setFont("helvetica", b.italic ? "bold" : "normal"); doc.setFontSize(10); doc.setTextColor(...(b.color || [50, 58, 74])); doc.text(lines, M, y); y += lines.length * 5.2 + (b.gap ?? 5); }
     if (b.kv) { b.kv.forEach(([k, v]) => { need(7); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(90, 100, 120); doc.text(k, M, y); doc.setFont("helvetica", "normal"); doc.setTextColor(20, 26, 40); doc.text(String(v).replace(/\u00A3/g, "GBP "), M + 62, y); y += 7; }); y += 4; }
   });
-  need(10); doc.setFontSize(8.5); doc.setTextColor(140, 150, 165); doc.text("Generated by FanIQ. Figures are model estimates.", M, y + 4);
+  need(10); doc.setFontSize(8.5); doc.setTextColor(140, 150, 165); doc.text("Generated by FanLens. Figures are model estimates.", M, y + 4);
   return doc.output("blob");
 }
 function renderStory(R) {
@@ -2067,7 +2067,7 @@ function downloadStory(R) {
     st.sections.forEach(([t, b], i) => { blocks.push({ h: `0${i + 1}. ${t}` }, { p: b, gap: 7 }); });
     blocks.push({ h: "05. What to do next" });
     st.recs.forEach((r, i) => { blocks.push({ h: `${i + 1}. ${r.title}`, size: 11 }, { p: r.rationale, gap: 2 }, { p: r.impact, italic: true, color: [74, 101, 0], gap: 2 }, { p: `Confidence: ${r.confidence}  |  Effort: ${r.effort}`, color: [110, 118, 135], gap: 7 }); });
-    saveFile("faniq_audience_story.pdf", simplePdf("Audience Story", blocks));
+    saveFile("fanlens_audience_story.pdf", simplePdf("Audience Story", blocks));
   }
 }
 
@@ -2113,7 +2113,7 @@ function renderSponsor(R) {
     const blocks = [{ h: "Key metrics" }, { kv: [["Sponsorship pitch index", `${r0(p)} / 100 (composite index)`], ["Female audience", `${r0(sp.female)}%`], ["Core demo 18-35", `${r0(sp.core)}%`], ["Top market", sp.topMarket], ["Average commercial score", sp.avgComm.toFixed(1)]] },
       { h: "Sponsor category recommendations" }];
     sp.categories.forEach(([cat, fit, brands, why, sc]) => blocks.push({ h: fit === "NEED" ? `${cat} - needs more data` : `${cat} - Fit: ${fit} (${sc}/100)`, size: 11 }, { p: `Example brands: ${brands}`, color: [110, 118, 135], gap: 1 }, { p: why, gap: 6 }));
-    saveFile("faniq_sponsorship_deck.pdf", simplePdf("Sponsorship Intelligence", blocks));
+    saveFile("fanlens_sponsorship_deck.pdf", simplePdf("Sponsorship Intelligence", blocks));
   });
   bindTilt();
   stopViz(); sponsorViz(sp);
@@ -2516,7 +2516,7 @@ function run() {
   at(80, () => crm.classList.add("on"));
   at(500, () => tween(crmNum, 0, CFG.total, 1600));
   at(2600, () => { crm.classList.add("out"); burst(); });
-  at(3000, () => { copyEl.classList.add("on"); setLead("FanIQ scored every fan in your CRM."); numEl.textContent = fmt(CFG.total); capEl.textContent = "All fans in your file"; setTag("fans scored, one by one.", ""); });
+  at(3000, () => { copyEl.classList.add("on"); setLead("FanLens scored every fan in your CRM."); numEl.textContent = fmt(CFG.total); capEl.textContent = "All fans in your file"; setTag("fans scored, one by one.", ""); });
   let shown = CFG.total; const STEP = 2300, T0 = 5000;
   CFG.steps.forEach((s, i) => {
     const t = T0 + i * STEP, from = shown; shown = s.n;
@@ -2606,7 +2606,7 @@ function resize() {
 function configure(R, name) {
   const O = R.outlook, cnt = {};
   R.D.s.Segment.forEach(sg => { cnt[sg] = (cnt[sg] || 0) + 1; });
-  // FanIQ's five segments, introduced one at a time. No segment is "better":
+  // FanLens's five segments, introduced one at a time. No segment is "better":
   // each is an opportunity with its own play, and together they add up to every fan.
   CFG = { total: R.D.n, per: Math.max(1, Math.ceil(R.D.n / 4000)), steps: [
     { seg: "VIP", line: "Some are already your most valuable fans.", tag: "VIP. Keep them close and reward them." },
