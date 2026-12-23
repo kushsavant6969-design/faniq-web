@@ -57,8 +57,7 @@ h1{font-size:clamp(2rem,3.6vw,3rem);font-weight:850;font-stretch:118%;letter-spa
 /* ---------- upload view ---------- */
 .upgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
 @media (max-width:900px){.upgrid{grid-template-columns:minmax(0,1fr)}}
-.offer{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:16px;align-items:start;margin-top:28px}
-@media (max-width:700px){.offer{grid-template-columns:minmax(0,1fr)}}
+.offleft{margin-top:24px}
 .offbox{padding:20px 20px}.offbox h3{margin:0 0 6px;font-size:1.05rem;font-weight:750}
 .offbox p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.55}
 .qlist{margin:12px 0 0;padding-left:1.5em;display:grid;gap:6px;font-size:.88rem;line-height:1.4}
@@ -642,33 +641,31 @@ body.intro{overflow:hidden}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
         Your file is scored securely. Nothing is ever stored.
       </div>
-
-      <div class="offer">
-        <section class="panel offbox">
-          <h3>What FanLens does</h3>
-          <p>It scores your whole fan base in one go, using the file you upload. Try it now with the sample data.</p>
-        </section>
-        <section class="panel offbox">
-          <h3>Answer your own questions</h3>
-          <p>FanLens can also answer more personalised questions based on your own data set. Every answer comes from your data, so what FanLens can tell you depends on the columns in your file.</p>
-          <ol class="qlist">
-            <li>Which casual fans are most likely to become members?</li>
-            <li>Which members are ready to move up a tier?</li>
-            <li>Which general admission fans could move to hospitality?</li>
-            <li>Which fans should you target in your next campaign?</li>
-            <li>Who are your biggest spenders?</li>
-            <li>Which fans are at risk of not renewing?</li>
-            <li>Which lapsed fans are worth winning back?</li>
-            <li>Did your campaign work, and who would have bought anyway?</li>
-            <li>Where can you find more fans like your best ones?</li>
-            <li>Which fixtures need a push to fill the seats?</li>
-          </ol>
-          <p class="qnote">Contact Kush Savant to get your answers: <a href="mailto:kushsavantloughborough@gmail.com">kushsavantloughborough@gmail.com</a> or <a href="mailto:kushsavant83576@gmail.com">kushsavant83576@gmail.com</a></p>
-        </section>
-      </div>
+      <section class="panel offbox offleft">
+        <h3>What FanLens does</h3>
+        <p>It scores your whole fan base in one go, using the file you upload. Try it now with the sample data.</p>
+      </section>
     </section>
 
-    <aside class="panel tilt cols" aria-labelledby="colsTitle">
+    <section class="panel tilt offbox offright">
+      <h3>Answer your own questions</h3>
+      <p>FanLens can also answer more personalised questions based on your own data set. Every answer comes from your data, so what FanLens can tell you depends on the columns in your file.</p>
+      <ol class="qlist">
+      <li>Which casual fans are most likely to become members?</li>
+      <li>Which members are ready to move up a tier?</li>
+      <li>Which general admission fans could move to hospitality?</li>
+      <li>Which fans should you target in your next campaign?</li>
+      <li>Who are your biggest spenders?</li>
+      <li>Which fans are at risk of not renewing?</li>
+      <li>Which lapsed fans are worth winning back?</li>
+      <li>Did your campaign work, and who would have bought anyway?</li>
+      <li>Where can you find more fans like your best ones?</li>
+      <li>Which fixtures need a push to fill the seats?</li>
+      </ol>
+      <p class="qnote">Contact Kush Savant to get your answers: <a href="mailto:kushsavantloughborough@gmail.com">kushsavantloughborough@gmail.com</a> or <a href="mailto:kushsavant83576@gmail.com">kushsavant83576@gmail.com</a></p>
+    </section>
+
+    <aside class="panel tilt cols" aria-labelledby="colsTitle" hidden>
       <h3 id="colsTitle">What each column unlocks</h3>
       <p class="sub">FanLens works with whatever your file has. It needs at least two columns about what fans do (spend, tickets, attendance, engagement or membership); the rest adds detail. Names don't have to match exactly.</p>
       <div id="colList"></div>
