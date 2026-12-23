@@ -93,6 +93,9 @@ tr:last-child td{border-bottom:0}
 .msg{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;font-size:.88rem;line-height:1.5;background:var(--red-soft);color:var(--red)}
 .msg.on{display:block}
 .drop small.free{display:block;margin-top:6px;color:var(--lime);font-weight:650}
+.drop small.free a{color:inherit}
+.drop .openbox{display:none}.drop.locked .lockbox{display:block}.drop:not(.locked) .lockbox{display:none}.drop:not(.locked) .openbox{display:block}
+.drop.locked{cursor:default}.drop .havecode{margin-top:16px}
 .gate{display:flex;align-items:center;gap:8px;margin-left:auto}.gate label{font-size:.8rem;font-weight:700;color:var(--muted)}
 .gate input{width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-solid);color:inherit;font:inherit;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
 .msg.info{background:rgba(47,111,219,.1);color:#2F6FDB}
@@ -589,13 +592,20 @@ body.intro{overflow:hidden}
     <section>
       <h1>Upload your fan database</h1>
       <p class="lede">Works with most fan CSVs. Include at least two columns about what fans do (spend, tickets, attendance, engagement or membership). FanLens reads your columns, matches them to what it needs, and scores every fan on commercial readiness.</p>
-      <div class="panel tilt drop" id="drop" tabindex="0" role="button" aria-label="Choose a CSV file to upload">
-        <div class="inner">
+      <div class="panel tilt drop locked" id="drop" tabindex="0" role="button" aria-label="Uploading your own file is by invitation">
+        <div class="inner lockbox">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+          <h2>Uploading your own file is by invitation</h2>
+          <p>In order to upload your file, please contact</p>
+          <small class="free"><a href="mailto:kushsavantloughborough@gmail.com">kushsavantloughborough@gmail.com</a> or <a href="mailto:kushsavant83576@gmail.com">kushsavant83576@gmail.com</a></small>
+          <button class="btn btn-ghost btn-sm havecode" id="haveCode" type="button">I have an access code</button>
+        </div>
+        <div class="inner openbox">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
           <h2>Drop your CSV here</h2>
           <p>or click to choose a file</p>
           <small>CSV up to 200 MB</small>
-          <small class="free" id="freeLine">To upload your own dataset, contact kushsavantloughborough@gmail.com or kushsavant83576@gmail.com</small>
+          <small class="free" id="freeLine">Your access code is checked before scoring.</small>
         </div>
         <input type="file" id="file" accept=".csv,text/csv">
       </div>
@@ -1177,11 +1187,14 @@ function renderCols(map, headers) {
   }));
 }
 const drop = $("drop"), input = $("file");
-drop.addEventListener("click", () => input.click());
-drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+// Uploading your own file is locked until the visitor says they have an access code.
+const locked = () => drop.classList.contains("locked");
+$("haveCode").addEventListener("click", e => { e.stopPropagation(); drop.classList.remove("locked"); drop.setAttribute("aria-label", "Choose a CSV file to upload"); drop.focus(); });
+drop.addEventListener("click", e => { if (locked() || e.target.closest("a")) return; input.click(); });
+drop.addEventListener("keydown", e => { if (locked()) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); if (!locked()) drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
+drop.addEventListener("drop", e => { if (locked()) return; const f = e.dataTransfer.files[0]; if (f) handle(f); });
 input.addEventListener("change", () => { if (input.files[0]) handle(input.files[0]); });
 $("change").addEventListener("click", () => { clearTimeout(autoT); input.value = ""; input.click(); });
 
@@ -1226,7 +1239,7 @@ const Access = {
   }
 };
 Access.wake();
-const USED_MSG = "You've used your free analysis. To run more, get in touch.";
+const USED_MSG = "This code has already been used. For another analysis, contact kushsavantloughborough@gmail.com or kushsavant83576@gmail.com.";
 /* ---- Scoring ----
    The file is sent to the FanLens server, scored in memory and deleted straight
    away; only the results come back. The scoring formula never reaches the page. */
@@ -1458,7 +1471,7 @@ $("score").addEventListener("click", async () => {
   if (scoring) return; clearTimeout(autoT);
   if (Access.needed()) {
     const code = $("acode").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (!code) { gateMsg("Enter your access code to run your free analysis.", true); $("acode").focus(); return; }
+    if (!code) { gateMsg("Enter your access code to run your analysis.", true); $("acode").focus(); return; }
     scoring = true; const btn = $("score"), label = btn.textContent; btn.disabled = true; btn.textContent = "Checking code…";
     const slow = setTimeout(() => gateMsg("Checking your code. The first check of the day can take up to 30 seconds.", true), 2500);
     const st = await Access.claim(code);
