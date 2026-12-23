@@ -592,13 +592,11 @@ body.intro{overflow:hidden}
     <section>
       <h1>Upload your fan database</h1>
       <p class="lede">Works with most fan CSVs. Include at least two columns about what fans do (spend, tickets, attendance, engagement or membership). FanLens reads your columns, matches them to what it needs, and scores every fan on commercial readiness.</p>
-      <div class="panel tilt drop locked" id="drop" tabindex="0" role="button" aria-label="Uploading your own file is by invitation">
+      <div class="panel tilt drop locked" id="drop" tabindex="0" role="button" aria-label="To upload your file, contact FanLens by email">
         <div class="inner lockbox">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-          <h2>Uploading your own file is by invitation</h2>
           <p>In order to upload your file, please contact</p>
           <small class="free"><a href="mailto:kushsavantloughborough@gmail.com">kushsavantloughborough@gmail.com</a> or <a href="mailto:kushsavant83576@gmail.com">kushsavant83576@gmail.com</a></small>
-          <button class="btn btn-ghost btn-sm havecode" id="haveCode" type="button">I have an access code</button>
         </div>
         <div class="inner openbox">
           <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
@@ -1187,9 +1185,8 @@ function renderCols(map, headers) {
   }));
 }
 const drop = $("drop"), input = $("file");
-// Uploading your own file is locked until the visitor says they have an access code.
+// Uploading your own file is locked: visitors are asked to email instead.
 const locked = () => drop.classList.contains("locked");
-$("haveCode").addEventListener("click", e => { e.stopPropagation(); drop.classList.remove("locked"); drop.setAttribute("aria-label", "Choose a CSV file to upload"); drop.focus(); });
 drop.addEventListener("click", e => { if (locked() || e.target.closest("a")) return; input.click(); });
 drop.addEventListener("keydown", e => { if (locked()) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); if (!locked()) drop.classList.add("over"); }));
